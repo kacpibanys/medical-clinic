@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
-    Optional<Patient> findByEmail(String email);
+    Optional<Patient> findByUserEmail(String email);
     @Transactional
-    void deleteByEmail(String email);
-    boolean existsByEmail(String email);
+    void deleteByUserEmail(String email);
 }
 

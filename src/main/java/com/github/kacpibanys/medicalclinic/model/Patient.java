@@ -1,7 +1,5 @@
 package com.github.kacpibanys.medicalclinic.model;
 
-import com.github.kacpibanys.medicalclinic.exception.ClinicError;
-import com.github.kacpibanys.medicalclinic.exception.ClinicException;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -14,10 +12,9 @@ public class Patient {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false, unique = true)
-    private String email;
-    @Column(nullable = false)
-    private String password;
+    @OneToOne
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
     @Column(nullable = false, unique = true)
     private String idCardNo;
     @Setter
@@ -34,25 +31,12 @@ public class Patient {
     private LocalDate birthday;
 
     @Builder
-    public Patient(String email, String password, String idCardNo, String firstName, String lastName, String phoneNumber, LocalDate birthday) {
-        requireValidPassword(password);
-        this.email = email;
-        this.password = password;
+    public Patient(User user, String idCardNo, String firstName, String lastName, String phoneNumber, LocalDate birthday) {
+        this.user = user;
         this.idCardNo = idCardNo;
         this.firstName = firstName;
         this.lastName = lastName;
         this.phoneNumber = phoneNumber;
         this.birthday = birthday;
-    }
-
-    public void changePassword(String newPassword) {
-        requireValidPassword(newPassword);
-        this.password = newPassword;
-    }
-
-    private void requireValidPassword(String password) {
-        if (password == null || password.isBlank()) {
-            throw new ClinicException(ClinicError.INVALID_PASSWORD, "Password must not be blank");
-        }
     }
 }

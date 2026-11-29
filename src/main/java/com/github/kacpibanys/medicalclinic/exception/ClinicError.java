@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum ClinicError {
     PATIENT_NOT_FOUND(HttpStatus.NOT_FOUND),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND),
     EMAIL_TAKEN(HttpStatus.CONFLICT),
     INVALID_PASSWORD(HttpStatus.UNPROCESSABLE_CONTENT);
 

@@ -8,17 +8,21 @@ import com.github.kacpibanys.medicalclinic.exception.ClinicError;
 import com.github.kacpibanys.medicalclinic.exception.ClinicException;
 import com.github.kacpibanys.medicalclinic.mapper.PatientMapper;
 import com.github.kacpibanys.medicalclinic.model.Patient;
+import com.github.kacpibanys.medicalclinic.model.Role;
+import com.github.kacpibanys.medicalclinic.model.User;
 import com.github.kacpibanys.medicalclinic.repository.PatientRepository;
+import com.github.kacpibanys.medicalclinic.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class PatientService {
     private final PatientRepository patientRepository;
+    private final UserRepository userRepository;
     private final PatientMapper patientMapper;
 
     public List<PatientDto> getAll() {
@@ -31,11 +35,17 @@ public class PatientService {
         return patientMapper.toDto(findPatient(email));
     }
 
-    public PatientDto add(PatientCreateCommand patientCreateCommand) {
-        if (patientRepository.findByEmail(patientCreateCommand.email()).isPresent()) {
-            throw new ClinicException(ClinicError.EMAIL_TAKEN, "Patient with this email already exists");
+    @Transactional
+    public PatientDto add(PatientCreateCommand command) {
+        if (userRepository.existsByEmail(command.email())) {
+            throw new ClinicException(ClinicError.EMAIL_TAKEN, "User with this email already exists");
         }
-        Patient patient = patientMapper.toEntity(patientCreateCommand);
+        User user = userRepository.save(User.builder()
+                .email(command.email())
+                .password(command.password())
+                .role(Role.PATIENT)
+                .build());
+        Patient patient = patientMapper.toEntity(command, user);
         return patientMapper.toDto(patientRepository.save(patient));
     }
 
@@ -47,24 +57,22 @@ public class PatientService {
 
     public PatientDto changePassword(String email, PasswordChangeCommand passwordChangeCommand) {
         Patient existing = findPatient(email);
-        existing.changePassword(passwordChangeCommand.password());
-        return patientMapper.toDto(patientRepository.save(existing));
+        existing.getUser().changePassword(passwordChangeCommand.password());
+        userRepository.save(existing.getUser());
+        return patientMapper.toDto(existing);
     }
 
-    public void delete(String email) {patientRepository.deleteByEmail(email);}
+    @Transactional
+    public void delete(String email) {
+        patientRepository.findByUserEmail(email).ifPresent(patient -> {
+            patientRepository.delete(patient);
+            patientRepository.flush();
+            userRepository.delete(patient.getUser());
+        });
+    }
 
     private Patient findPatient(String email) {
-        return patientRepository.findByEmail(email)
+        return patientRepository.findByUserEmail(email)
                 .orElseThrow(() -> new ClinicException(ClinicError.PATIENT_NOT_FOUND, "Patient not found"));
-    }
-
-    private PatientDto toDto(Patient patient) {
-        return new PatientDto(
-                patient.getEmail(),
-                patient.getFirstName(),
-                patient.getLastName(),
-                patient.getPhoneNumber(),
-                patient.getBirthday()
-        );
     }
 }
