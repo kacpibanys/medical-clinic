@@ -32,4 +32,10 @@ public class DoctorController {
     public DoctorDto add(@Valid @RequestBody DoctorCreateCommand command) {
         return doctorService.add(command);
     }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        doctorService.delete(id);
+    }
 }

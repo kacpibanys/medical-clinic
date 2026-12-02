@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -29,9 +30,7 @@ public class DoctorService {
     }
 
     public DoctorDto findById(Long id) {
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(() -> new ClinicException(ClinicError.DOCTOR_NOT_FOUND, "Doctor with id " + id + " not found"));
-        return doctorMapper.toDto(doctor);
+        return doctorMapper.toDto(getDoctorOrThrow(id));
     }
 
     @Transactional
@@ -39,11 +38,11 @@ public class DoctorService {
         if (userRepository.existsByEmail(command.email())) {
             throw new ClinicException(ClinicError.EMAIL_TAKEN, "User with this email already exists");
         }
-        User user = userRepository.save(User.builder()
+        User user = User.builder()
                 .email(command.email())
                 .password(command.password())
                 .role(Role.DOCTOR)
-                .build());
+                .build();
         Doctor doctor = Doctor.builder()
                 .user(user)
                 .firstName(command.firstName())
@@ -51,5 +50,17 @@ public class DoctorService {
                 .specialization(command.specialization())
                 .build();
         return doctorMapper.toDto(doctorRepository.save(doctor));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Doctor doctor = getDoctorOrThrow(id);
+        new ArrayList<>(doctor.getFacilities()).forEach(facility -> facility.removeDoctor(doctor));
+        doctorRepository.delete(doctor);
+    }
+
+    private Doctor getDoctorOrThrow(Long id) {
+        return doctorRepository.findById(id)
+                .orElseThrow(() -> new ClinicException(ClinicError.DOCTOR_NOT_FOUND, "Doctor with id " + id + " not found"));
     }
 }
