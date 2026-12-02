@@ -1,0 +1,32 @@
+info:
+  name: doctor post
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: http://localhost:8080/doctors
+  body:
+    type: json
+    data: |-
+      {
+        "email": "dr.house@example.com",
+        "password": "Password123!",
+        "firstName": "Gregory",
+        "lastName": "House",
+        "specialization": "Diagnostyka"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
