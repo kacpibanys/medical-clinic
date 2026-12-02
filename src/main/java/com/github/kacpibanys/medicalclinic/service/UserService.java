@@ -1,0 +1,67 @@
+package com.github.kacpibanys.medicalclinic.service;
+
+import com.github.kacpibanys.medicalclinic.dto.UserCreateCommand;
+import com.github.kacpibanys.medicalclinic.dto.UserDto;
+import com.github.kacpibanys.medicalclinic.dto.UserUpdateCommand;
+import com.github.kacpibanys.medicalclinic.exception.ClinicError;
+import com.github.kacpibanys.medicalclinic.exception.ClinicException;
+import com.github.kacpibanys.medicalclinic.mapper.UserMapper;
+import com.github.kacpibanys.medicalclinic.model.User;
+import com.github.kacpibanys.medicalclinic.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class UserService {
+  private final UserRepository userRepository;
+  private final UserMapper userMapper;
+
+  public List<UserDto> findAll() {
+      return userRepository.findAll().stream()
+              .map(userMapper::toDto)
+              .toList();
+  }
+
+    public UserDto findById(Long id) {
+        return userMapper.toDto(getUserOrThrow(id));
+    }
+
+    public UserDto add(UserCreateCommand command) {
+        if (userRepository.existsByEmail(command.email())) {
+            throw new ClinicException(ClinicError.EMAIL_TAKEN, "Email already taken: " + command.email());
+        }
+        User user = User.builder()
+                .email(command.email())
+                .password(command.password())
+                .role(command.role())
+                .build();
+        return userMapper.toDto(userRepository.save(user));
+    }
+
+    public UserDto update(Long id, UserUpdateCommand command) {
+        User user = getUserOrThrow(id);
+        user.setRole(command.role());
+        return userMapper.toDto(userRepository.save(user));
+    }
+
+    public void changePassword(Long id, String newPassword) {
+        User user = getUserOrThrow(id);
+        user.changePassword(newPassword);
+        userRepository.save(user);
+    }
+
+    public void delete(Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new ClinicException(ClinicError.USER_NOT_FOUND, "User with id " + id + " not found");
+        }
+        userRepository.deleteById(id);
+    }
+
+    private User getUserOrThrow(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ClinicException(ClinicError.USER_NOT_FOUND, "User with id " + id + " not found"));
+    }
+  }
