@@ -1,0 +1,29 @@
+info:
+  name: create visit adjacent 09:30-10:00
+  type: http
+  seq: 30
+
+http:
+  method: POST
+  url: "{{baseUrl}}/visits"
+  body:
+    type: json
+    data: |-
+      {
+        "startTime": "2030-01-07T09:30:00",
+        "endTime": "2030-01-07T10:00:00"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

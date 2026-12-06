@@ -1,0 +1,29 @@
+info:
+  name: create visit not quarter hour (400)
+  type: http
+  seq: 32
+
+http:
+  method: POST
+  url: "{{baseUrl}}/visits"
+  body:
+    type: json
+    data: |-
+      {
+        "startTime": "2030-01-07T10:05:00",
+        "endTime": "2030-01-07T10:30:00"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
