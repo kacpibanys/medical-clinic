@@ -13,7 +13,11 @@ public enum ClinicError {
     INVALID_PASSWORD(HttpStatus.UNPROCESSABLE_CONTENT),
     FACILITY_NOT_FOUND(HttpStatus.NOT_FOUND),
     FACILITY_NAME_TAKEN(HttpStatus.CONFLICT),
-    DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND);
+    DOCTOR_NOT_FOUND(HttpStatus.NOT_FOUND),
+    VISIT_NOT_FOUND(HttpStatus.NOT_FOUND),
+    INVALID_VISIT(HttpStatus.BAD_REQUEST),
+    VISIT_OVERLAPS(HttpStatus.CONFLICT),
+    VISIT_ALREADY_BOOKED(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 }
