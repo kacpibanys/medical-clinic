@@ -1,6 +1,8 @@
 package com.github.kacpibanys.medicalclinic.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.*;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -16,6 +18,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
     @ExceptionHandler(ClinicException.class)
     public ProblemDetail handleClinic(ClinicException exception) {
         log.warn("Domain error: {}", exception.getError());
@@ -24,6 +27,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 exception.getMessage()
         );
         problem.setProperty("code", exception.getError().name());
+        return problem;
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleConcurrentUpdate(OptimisticLockingFailureException exception) {
+        log.warn("Optimistic locking conflict: {}", exception.getClass().getSimpleName());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Someone changed this resource at the same time, fetch it again and retry"
+        );
+        problem.setProperty("code", "CONCURRENT_UPDATE");
+        return problem;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception) {
+        log.warn("Data integrity violation: {}", exception.getMostSpecificCause().getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Operation conflicts with existing data"
+        );
+        problem.setProperty("code", "DATA_CONFLICT");
         return problem;
     }
 

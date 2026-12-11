@@ -26,16 +26,19 @@ public class UserService {
     private final PatientRepository patientRepository;
     private final UserMapper userMapper;
 
+    @Transactional(readOnly = true)
     public List<UserDto> findAll() {
         return userRepository.findAll().stream()
                 .map(userMapper::toDto)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public UserDto findById(Long id) {
         return userMapper.toDto(getUserOrThrow(id));
     }
 
+    @Transactional
     public UserDto add(UserCreateCommand command) {
         if (userRepository.existsByEmail(command.email())) {
             throw new ClinicException(ClinicError.EMAIL_TAKEN, "Email already taken: " + command.email());
@@ -48,16 +51,17 @@ public class UserService {
         return userMapper.toDto(userRepository.save(user));
     }
 
+    @Transactional
     public UserDto update(Long id, UserUpdateCommand command) {
         User user = getUserOrThrow(id);
         user.setRole(command.role());
-        return userMapper.toDto(userRepository.save(user));
+        return userMapper.toDto(user);
     }
 
+    @Transactional
     public void changePassword(Long id, String newPassword) {
         User user = getUserOrThrow(id);
         user.changePassword(newPassword);
-        userRepository.save(user);
     }
 
     @Transactional

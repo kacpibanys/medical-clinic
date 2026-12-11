@@ -10,11 +10,21 @@ import java.time.LocalDateTime;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(name = "visits")
+@Table(
+        name = "visits",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_visits_doctor_start_time",
+                columnNames = {"doctor_id", "start_time"}
+        )
+)
 public class Visit {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id", nullable = false)
+    private Doctor doctor;
 
     @Column(nullable = false)
     private LocalDateTime startTime;
@@ -26,7 +36,11 @@ public class Visit {
     @JoinColumn(name = "patient_id")
     private Patient patient;
 
-    public Visit(LocalDateTime startTime, LocalDateTime endTime) {
+    @Version
+    private Long version;
+
+    public Visit(Doctor doctor, LocalDateTime startTime, LocalDateTime endTime) {
+        this.doctor = doctor;
         this.startTime = startTime;
         this.endTime = endTime;
     }
@@ -37,5 +51,9 @@ public class Visit {
 
     public void assignPatient(Patient patient) {
         this.patient = patient;
+    }
+
+    public void reassignDoctor(Doctor newDoctor) {
+        this.doctor = newDoctor;
     }
 }

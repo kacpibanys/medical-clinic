@@ -3,6 +3,7 @@ package com.github.kacpibanys.medicalclinic.controller;
 import com.github.kacpibanys.medicalclinic.dto.VisitBookCommand;
 import com.github.kacpibanys.medicalclinic.dto.VisitCreateCommand;
 import com.github.kacpibanys.medicalclinic.dto.VisitDto;
+import com.github.kacpibanys.medicalclinic.dto.VisitReassignCommand;
 import com.github.kacpibanys.medicalclinic.service.VisitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -64,5 +65,27 @@ public class VisitController {
     @PatchMapping("/{id}/book")
     public VisitDto book(@PathVariable Long id, @Valid @RequestBody VisitBookCommand command) {
         return visitService.book(id, command);
+    }
+
+    @Operation(summary = "List visits of one doctor, earliest first")
+    @ApiResponse(responseCode = "200", description = "Doctor visits")
+    @ApiResponse(responseCode = "404", description = "No doctor with this id",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @GetMapping(params = "doctorId")
+    public List<VisitDto> findByDoctor(@RequestParam Long doctorId) {
+        return visitService.findByDoctor(doctorId);
+    }
+
+    @Operation(summary = "Reassign upcoming visits from one doctor to a substitute doctor")
+    @ApiResponse(responseCode = "200", description = "Visits reassigned")
+    @ApiResponse(responseCode = "400", description = "Invalid doctor pair",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Doctor not found",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Substitute doctor has a conflicting visit",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @PostMapping("/reassign")
+    public List<VisitDto> reassignVisits(@Valid @RequestBody VisitReassignCommand command) {
+        return visitService.reassignVisits(command);
     }
 }

@@ -3,11 +3,14 @@ package com.github.kacpibanys.medicalclinic.service;
 import com.github.kacpibanys.medicalclinic.dto.VisitBookCommand;
 import com.github.kacpibanys.medicalclinic.dto.VisitCreateCommand;
 import com.github.kacpibanys.medicalclinic.dto.VisitDto;
+import com.github.kacpibanys.medicalclinic.dto.VisitReassignCommand;
 import com.github.kacpibanys.medicalclinic.exception.ClinicError;
 import com.github.kacpibanys.medicalclinic.exception.ClinicException;
 import com.github.kacpibanys.medicalclinic.mapper.VisitMapper;
+import com.github.kacpibanys.medicalclinic.model.Doctor;
 import com.github.kacpibanys.medicalclinic.model.Patient;
 import com.github.kacpibanys.medicalclinic.model.Visit;
+import com.github.kacpibanys.medicalclinic.repository.DoctorRepository;
 import com.github.kacpibanys.medicalclinic.repository.PatientRepository;
 import com.github.kacpibanys.medicalclinic.repository.VisitRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ import java.util.List;
 public class VisitService {
 
     private final VisitRepository visitRepository;
+    private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final VisitMapper visitMapper;
     private final Clock clock;
@@ -30,8 +34,9 @@ public class VisitService {
     @Transactional
     public VisitDto create(VisitCreateCommand command) {
         validateSlot(command.startTime(), command.endTime());
-        checkOverlap(command.startTime(), command.endTime());
-        Visit visit = new Visit(command.startTime(), command.endTime());
+        Doctor doctor = findDoctor(command.doctorId());
+        checkOverlap(doctor.getId(), command.startTime(), command.endTime());
+        Visit visit = new Visit(doctor, command.startTime(), command.endTime());
         return visitMapper.toDto(visitRepository.save(visit));
     }
 
@@ -46,6 +51,12 @@ public class VisitService {
         return visitMapper.toDto(visitRepository.findAllByPatientIdOrderByStartTime(patientId));
     }
 
+    @Transactional(readOnly = true)
+    public List<VisitDto> findByDoctor(Long doctorId) {
+        findDoctor(doctorId);
+        return visitMapper.toDto(visitRepository.findAllByDoctorIdOrderByStartTime(doctorId));
+    }
+
     @Transactional
     public VisitDto book(Long visitId, VisitBookCommand command) {
         Visit visit = findVisit(visitId);
@@ -58,7 +69,25 @@ public class VisitService {
         }
         Patient patient = findPatient(command.patientId());
         visit.assignPatient(patient);
-        return visitMapper.toDto(visitRepository.save(visit));
+        return visitMapper.toDto(visit);
+    }
+
+    @Transactional
+    public List<VisitDto> reassignVisits(VisitReassignCommand command) {
+        if (command.fromDoctorId().equals(command.toDoctorId())) {
+            throw new ClinicException(ClinicError.INVALID_VISIT,
+                    "Substitute doctor must be different from the original doctor");
+        }
+        findDoctor(command.fromDoctorId());
+        Doctor substitute = findDoctor(command.toDoctorId());
+        List<Visit> upcomingVisits = visitRepository
+                .findAllByDoctorIdAndStartTimeGreaterThanEqualOrderByStartTime(
+                        command.fromDoctorId(), LocalDateTime.now(clock));
+        for (Visit visit : upcomingVisits) {
+            checkOverlap(substitute.getId(), visit.getStartTime(), visit.getEndTime());
+            visit.reassignDoctor(substitute);
+        }
+        return visitMapper.toDto(upcomingVisits);
     }
 
     private void validateSlot(LocalDateTime startTime, LocalDateTime endTime) {
@@ -80,10 +109,11 @@ public class VisitService {
                 && dateTime.getNano() == 0;
     }
 
-    private void checkOverlap(LocalDateTime startTime, LocalDateTime endTime) {
-        if (visitRepository.existsByStartTimeLessThanAndEndTimeGreaterThan(endTime, startTime)) {
+    private void checkOverlap(Long doctorId, LocalDateTime startTime, LocalDateTime endTime) {
+        if (visitRepository.existsByDoctorIdAndStartTimeLessThanAndEndTimeGreaterThan(
+                doctorId, endTime, startTime)) {
             throw new ClinicException(ClinicError.VISIT_OVERLAPS,
-                    "A visit already exists in the given time range");
+                    "Doctor with id " + doctorId + " already has a visit in the given time range");
         }
     }
 
@@ -91,6 +121,12 @@ public class VisitService {
         return visitRepository.findById(id)
                 .orElseThrow(() -> new ClinicException(ClinicError.VISIT_NOT_FOUND,
                         "Visit with id " + id + " not found"));
+    }
+
+    private Doctor findDoctor(Long id) {
+        return doctorRepository.findById(id)
+                .orElseThrow(() -> new ClinicException(ClinicError.DOCTOR_NOT_FOUND,
+                        "Doctor with id " + id + " not found"));
     }
 
     private Patient findPatient(Long id) {

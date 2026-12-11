@@ -26,16 +26,19 @@ public class FacilityService {
     private final FacilityMapper facilityMapper;
     private final DoctorMapper doctorMapper;
 
+    @Transactional(readOnly = true)
     public List<FacilityDto> findAll() {
         return facilityRepository.findAll().stream()
                 .map(facilityMapper::toDto)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public FacilityDto findById(Long id) {
         return facilityMapper.toDto(getFacilityOrThrow(id));
     }
 
+    @Transactional
     public FacilityDto add(FacilityCreateCommand command) {
         if (facilityRepository.existsByName(command.name())) {
             throw new ClinicException(ClinicError.FACILITY_NAME_TAKEN, "Facility name already taken: " + command.name());
@@ -44,6 +47,7 @@ public class FacilityService {
         return facilityMapper.toDto(facilityRepository.save(facility));
     }
 
+    @Transactional
     public void delete(Long id) {
         if (!facilityRepository.existsById(id)) {
             throw new ClinicException(ClinicError.FACILITY_NOT_FOUND, "Facility with id " + id + " not found");
@@ -56,7 +60,6 @@ public class FacilityService {
         Facility facility = getFacilityOrThrow(facilityId);
         Doctor doctor = getDoctorOrThrow(doctorId);
         facility.addDoctor(doctor);
-        facilityRepository.save(facility);
         return doctorMapper.toDto(doctor);
     }
 
@@ -65,7 +68,6 @@ public class FacilityService {
         Facility facility = getFacilityOrThrow(facilityId);
         Doctor doctor = getDoctorOrThrow(doctorId);
         facility.removeDoctor(doctor);
-        facilityRepository.save(facility);
         return doctorMapper.toDto(doctor);
     }
 

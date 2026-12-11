@@ -25,10 +25,12 @@ public class DoctorService {
     private final UserRepository userRepository;
     private final DoctorMapper doctorMapper;
 
+    @Transactional(readOnly = true)
     public List<DoctorDto> findAll() {
         return doctorMapper.toDto(doctorRepository.findAll());
     }
 
+    @Transactional(readOnly = true)
     public DoctorDto findById(Long id) {
         return doctorMapper.toDto(getDoctorOrThrow(id));
     }

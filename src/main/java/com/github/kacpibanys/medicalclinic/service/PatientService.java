@@ -21,17 +21,20 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PatientService {
+
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
     private final PatientMapper patientMapper;
 
+    @Transactional(readOnly = true)
     public List<PatientDto> getAll() {
         return patientRepository.findAll().stream()
                 .map(patientMapper::toDto)
                 .toList();
     }
 
-    public PatientDto findByEmail(String email){
+    @Transactional(readOnly = true)
+    public PatientDto findByEmail(String email) {
         return patientMapper.toDto(findPatient(email));
     }
 
@@ -49,16 +52,17 @@ public class PatientService {
         return patientMapper.toDto(patientRepository.save(patient));
     }
 
+    @Transactional
     public PatientDto update(String email, PatientUpdateCommand patientUpdateCommand) {
         Patient existing = findPatient(email);
         patientMapper.update(patientUpdateCommand, existing);
-        return patientMapper.toDto(patientRepository.save(existing));
+        return patientMapper.toDto(existing);
     }
 
+    @Transactional
     public PatientDto changePassword(String email, PasswordChangeCommand passwordChangeCommand) {
         Patient existing = findPatient(email);
         existing.getUser().changePassword(passwordChangeCommand.password());
-        userRepository.save(existing.getUser());
         return patientMapper.toDto(existing);
     }
 
