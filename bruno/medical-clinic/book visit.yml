@@ -1,0 +1,16 @@
+info:
+  name: book visit
+  type: http
+  seq: 35
+
+http:
+  method: PATCH
+  url: http://localhost:8080/visits/1/book
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
