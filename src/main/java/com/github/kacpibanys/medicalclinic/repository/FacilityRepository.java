@@ -1,0 +1,9 @@
+package com.github.kacpibanys.medicalclinic.repository;
+
+import com.github.kacpibanys.medicalclinic.model.Facility;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface FacilityRepository extends JpaRepository<Facility, Long> {
+    boolean existsByName(String name);
+
+}

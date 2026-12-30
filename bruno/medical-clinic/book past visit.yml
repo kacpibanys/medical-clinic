@@ -1,0 +1,28 @@
+info:
+  name: book past visit
+  type: http
+  seq: 38
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/visits/3/book"
+  body:
+    type: json
+    data: |-
+      {
+        "patientId": 1
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

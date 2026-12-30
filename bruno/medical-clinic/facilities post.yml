@@ -1,0 +1,26 @@
+info:
+  name: facilities post
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: http://localhost:8080/facilities
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Przychodnia Centrum",
+        "city": "Warszawa",
+        "postalCode": "00-001",
+        "street": "Marszałkowska",
+        "buildingNumber": "10A"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

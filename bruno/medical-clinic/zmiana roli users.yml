@@ -1,0 +1,28 @@
+info:
+  name: zmiana roli users
+  type: http
+  seq: 15
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/users/1"
+  body:
+    type: json
+    data: |-
+      {
+        "role": "DOCTOR"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
